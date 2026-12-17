@@ -1,0 +1,6 @@
+{
+  "name": "NEXORA Panels",
+  "description": "Plataforma gamer y tecnológica para la venta de paneles digitales, gestión de actualizaciones y control administrativo en tiempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

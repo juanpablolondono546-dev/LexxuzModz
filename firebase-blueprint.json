@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "PublicStoreConfig": {
+      "title": "PublicStoreConfig",
+      "description": "Public storefront configuration including store identity, panels, updates, blurred announcements, builder sheets, and global modes.",
+      "type": "object",
+      "properties": {
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "payload": { "type": "object" }
+      },
+      "required": ["updatedAt", "updatedBy", "payload"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Customer purchase order submitted via Nequi or Card.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "panelId": { "type": "string", "maxLength": 80 },
+        "panelTitle": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "number" },
+        "buyerName": { "type": "string", "maxLength": 120 },
+        "buyerContact": { "type": "string", "maxLength": 120 },
+        "paymentMethod": { "type": "string", "enum": ["Nequi", "Tarjeta"] },
+        "reference": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["Pendiente", "Aprobado", "Rechazado"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "panelId",
+        "panelTitle",
+        "amount",
+        "buyerName",
+        "buyerContact",
+        "paymentMethod",
+        "reference",
+        "status",
+        "createdAt"
+      ]
+    },
+    "BanRecord": {
+      "title": "BanRecord",
+      "description": "User ban record managed by the exclusive admin (temporary by days or permanent) with post-ban warning acknowledgement state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 120 },
+        "banType": { "type": "string", "enum": ["temporary", "permanent"] },
+        "durationDays": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "warningDismissed": { "type": "boolean" },
+        "bannedAt": { "type": "string", "maxLength": 64 },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "email",
+        "banType",
+        "durationDays",
+        "reason",
+        "active",
+        "warningDismissed",
+        "bannedAt",
+        "expiresAt",
+        "updatedAt"
+      ]
+    },
+    "VisitorRecord": {
+      "title": "VisitorRecord",
+      "description": "Web join/login activity entry recorded when a user accesses the store.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "maxLength": 120 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "eventType": { "type": "string", "enum": ["visit", "google_login"] },
+        "deviceLabel": { "type": "string", "maxLength": 80 },
+        "joinedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userEmail", "userName", "eventType", "deviceLabel", "joinedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Error description / support message submitted by a user from the Contact Support modal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "maxLength": 64 },
+        "userEmail": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Pendiente", "Resuelto"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "username", "userEmail", "message", "status", "createdAt"]
+    },
+    "UsernameBanRecord": {
+      "title": "UsernameBanRecord",
+      "description": "Ban record keyed by normalized username for users joining by username.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "maxLength": 64 },
+        "banType": { "type": "string", "enum": ["temporary", "permanent"] },
+        "durationDays": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "warningDismissed": { "type": "boolean" },
+        "bannedAt": { "type": "string", "maxLength": 64 },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "username",
+        "banType",
+        "durationDays",
+        "reason",
+        "active",
+        "warningDismissed",
+        "bannedAt",
+        "expiresAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/public_store/{docId}": {
+      "schema": { "$ref": "#/entities/PublicStoreConfig" },
+      "description": "Stores public storefront catalog, updates, blurred ads, and settings managed exclusively by the verified admin."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Stores customer orders with buyer contact PII restricted to admin-only reads."
+    },
+    "/bans/{banId}": {
+      "schema": { "$ref": "#/entities/BanRecord" },
+      "description": "Stores banned user Google accounts and post-ban warning acknowledgement; readable by the matching user or admin, writable only by admin (except user dismissing post-ban warning)."
+    },
+    "/username_bans/{usernameKey}": {
+      "schema": { "$ref": "#/entities/UsernameBanRecord" },
+      "description": "Stores username-based bans checked on user entry and managed exclusively by admin."
+    },
+    "/visitors/{visitorId}": {
+      "schema": { "$ref": "#/entities/VisitorRecord" },
+      "description": "Stores web visitor joins and Google logins readable strictly by admin."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Stores user error descriptions sent via Contact Support, readable and manageable strictly by admin."
+    }
+  }
+}

@@ -1,0 +1,242 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'juanyitopro@gmail.com';
+    }
+
+    function isValidPublicStore(data) {
+      return data.keys().hasAll(['updatedAt', 'updatedBy', 'payload'])
+        && data.keys().hasOnly(['updatedAt', 'updatedBy', 'payload'])
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.updatedBy is string && data.updatedBy.size() <= 120
+        && data.payload is map;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'panelId', 'panelTitle', 'amount',
+          'buyerName', 'buyerContact', 'paymentMethod',
+          'reference', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'panelId', 'panelTitle', 'amount',
+          'buyerName', 'buyerContact', 'paymentMethod',
+          'reference', 'status', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.panelId is string && data.panelId.size() >= 1 && data.panelId.size() <= 80
+        && data.panelTitle is string && data.panelTitle.size() >= 1 && data.panelTitle.size() <= 120
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000000
+        && data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 120
+        && data.buyerContact is string && data.buyerContact.size() >= 1 && data.buyerContact.size() <= 120
+        && (data.paymentMethod == 'Nequi' || data.paymentMethod == 'Tarjeta')
+        && data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 160
+        && (data.status == 'Pendiente' || data.status == 'Aprobado' || data.status == 'Rechazado')
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidBanRecord(data) {
+      return data.keys().hasAll([
+          'id', 'email', 'banType', 'durationDays',
+          'reason', 'active', 'warningDismissed',
+          'bannedAt', 'expiresAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'banType', 'durationDays',
+          'reason', 'active', 'warningDismissed',
+          'bannedAt', 'expiresAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && (data.banType == 'temporary' || data.banType == 'permanent')
+        && data.durationDays is number && data.durationDays >= 0 && data.durationDays <= 3650
+        && data.reason is string && data.reason.size() <= 300
+        && data.active is bool
+        && data.warningDismissed is bool
+        && data.bannedAt is string && data.bannedAt.size() >= 1 && data.bannedAt.size() <= 64
+        && data.expiresAt is string && data.expiresAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidUsernameBanRecord(data) {
+      return data.keys().hasAll([
+          'id', 'username', 'banType', 'durationDays',
+          'reason', 'active', 'warningDismissed',
+          'bannedAt', 'expiresAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'username', 'banType', 'durationDays',
+          'reason', 'active', 'warningDismissed',
+          'bannedAt', 'expiresAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 64
+        && (data.banType == 'temporary' || data.banType == 'permanent')
+        && data.durationDays is number && data.durationDays >= 0 && data.durationDays <= 3650
+        && data.reason is string && data.reason.size() <= 300
+        && data.active is bool
+        && data.warningDismissed is bool
+        && data.bannedAt is string && data.bannedAt.size() >= 1 && data.bannedAt.size() <= 64
+        && data.expiresAt is string && data.expiresAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidVisitorRecord(data) {
+      return data.keys().hasAll([
+          'id', 'userEmail', 'userName', 'eventType', 'deviceLabel', 'joinedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userEmail', 'userName', 'eventType', 'deviceLabel', 'joinedAt'
+        ])
+        && isValidId(data.id)
+        && data.userEmail is string && data.userEmail.size() >= 1 && data.userEmail.size() <= 120
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && (data.eventType == 'visit' || data.eventType == 'google_login')
+        && data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 80
+        && data.joinedAt is string && data.joinedAt.size() >= 1 && data.joinedAt.size() <= 64;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll([
+          'id', 'username', 'userEmail', 'message', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'username', 'userEmail', 'message', 'status', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 64
+        && data.userEmail is string && data.userEmail.size() >= 1 && data.userEmail.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+        && (data.status == 'Pendiente' || data.status == 'Resuelto')
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /public_store/{docId} {
+      allow get: if isValidId(docId);
+      allow create, update: if isValidId(docId) && isAdmin() && isValidPublicStore(incoming());
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'Pendiente';
+      allow update: if isValidId(orderId)
+        && isAdmin()
+        && isValidOrder(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && incoming().id == existing().id;
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /bans/{banId} {
+      allow get: if isValidId(banId) && (
+        isAdmin() ||
+        (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && resource != null
+          && resource.data.email == request.auth.token.email.lower()
+        )
+      );
+      allow list: if isAdmin() || (
+        isSignedIn()
+        && request.auth.token.email_verified == true
+        && resource.data.email == request.auth.token.email.lower()
+      );
+      allow create: if isValidId(banId)
+        && isAdmin()
+        && isValidBanRecord(incoming())
+        && incoming().email != 'juanyitopro@gmail.com';
+      allow update: if isValidId(banId) && (
+        (
+          isAdmin()
+          && isValidBanRecord(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'banType', 'durationDays', 'reason', 'active', 'warningDismissed', 'bannedAt', 'expiresAt', 'updatedAt'
+          ])
+          && incoming().id == existing().id
+          && incoming().email == existing().email
+        ) ||
+        (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && existing().email == request.auth.token.email.lower()
+          && isValidBanRecord(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['warningDismissed', 'updatedAt'])
+          && incoming().warningDismissed == true
+          && incoming().id == existing().id
+          && incoming().email == existing().email
+        )
+      );
+      allow delete: if isValidId(banId) && isAdmin();
+    }
+
+    match /username_bans/{usernameKey} {
+      allow get: if isValidId(usernameKey);
+      allow list: if isAdmin();
+      allow create: if isValidId(usernameKey)
+        && isAdmin()
+        && isValidUsernameBanRecord(incoming());
+      allow update: if isValidId(usernameKey)
+        && isAdmin()
+        && isValidUsernameBanRecord(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'banType', 'durationDays', 'reason', 'active', 'warningDismissed', 'bannedAt', 'expiresAt', 'updatedAt'
+        ])
+        && incoming().id == existing().id
+        && incoming().username == existing().username;
+      allow delete: if isValidId(usernameKey) && isAdmin();
+    }
+
+    match /visitors/{visitorId} {
+      allow get: if isValidId(visitorId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(visitorId) && isValidVisitorRecord(incoming());
+      allow delete: if isValidId(visitorId) && isAdmin();
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get: if isValidId(ticketId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().status == 'Pendiente';
+      allow update: if isValidId(ticketId)
+        && isAdmin()
+        && isValidSupportTicket(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && incoming().id == existing().id;
+      allow delete: if isValidId(ticketId) && isAdmin();
+    }
+  }
+}
